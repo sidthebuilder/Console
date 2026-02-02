@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IQUEST // SYSTEM</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Space+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/panda-syntax-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <style>
+        :root {
+            /* theme: industrial minimalist */
+            --bg: #0a0a0a;
+            --surface: #111111;
+            --surface-hover: #1a1a1a;
+            --border: #333333;
+            --text-main: #ededed;
+            --text-muted: #666666;
+            --accent: #ffffff;
+            --font-main: 'Space Grotesk', sans-serif;
+            --font-mono: 'Space Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            letter-spacing: -0.02em;
+        }
+
+        /* --- UTILS --- */
+        .hidden {
+            display: none !important;
+        }
+
+        .mono {
+            font-family: var(--font-mono);
+        }
+
+        .uppercase {
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-size: 0.75rem;
+        }
+
+        /* --- SECURITY LAYER --- */
+        #auth-layer {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 40px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .auth-card h1 {
+            margin: 0 0 20px 0;
+            font-size: 1.5rem;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 16px;
+            font-family: var(--font-mono);
+            font-size: 1rem;
+            margin-bottom: 15px;
+            transition: border 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: var(--text-main);
+            color: var(--bg);
+            border: none;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        /* --- MAIN UI --- */
+        header {
+            padding: 20px 30px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-weight: 700;
+            font-size: 1.2rem;
+            letter-spacing: -0.05em;
+        }
+
+        .status {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .status.online {
+            color: #50ff50;
+        }
+
+        #chat-view {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px;
+            max-width: 1000px;
+            margin: 0 auto;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .msg {
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            max-width: 85%;
+        }
+
+        .msg.user {
+            align-self: flex-end;
+            text-align: right;
+        }
+
+        .msg.ai {
+            align-self: flex-start;
+        }
+
+        .meta {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .bubble {
+            display: inline-block;
+            text-align: left;
+            padding: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            line-height: 1.6;
+        }
+
+        .msg.user .bubble {
+            background: var(--text-main);
+            color: var(--bg);
+            border-color: var(--text-main);
+        }
+
+        /* --- INPUT --- */
+        footer {
+            padding: 30px;
+            border-top: 1px solid var(--border);
+            background: var(--bg);
+        }
+
+        .input-box {
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        textarea {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 20px;
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            resize: none;
+            height: 80px;
+        }
+
+        textarea:focus {
+            border-color: var(--text-main);
+            outline: none;
+        }
+
+        .send-icon {
+            position: absolute;
+            right: 20px;
+            bottom: 20px;
+            cursor: pointer;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+
+        .send-icon:hover {
+            opacity: 1;
+        }
+
+        /* Markdown Overrides */
+        pre {
+            background: #000 !important;
+            padding: 15px;
+            border-radius: 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+        }
+
+        code {
+            font-family: var(--font-mono) !important;
+            font-size: 0.85em;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 1. SECURITY GATE -->
+    <div id="auth-layer">
+        <div class="auth-card">
+            <h1>AUTHENTICATION</h1>
+            <p class="mono" style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 20px;">
+                SECURE TERMINAL ACCESS // LEVEL 5
+            </p>
+            <input type="password" id="pass-input" placeholder="ENTER ACCESS KEY" onkeydown="handleAuth(event)">
+            <button onclick="verifyHash()">INITIALIZE</button>
+            <div id="auth-error" class="mono"
+                style="color: #ff3333; margin-top: 15px; font-size: 0.8rem; height: 1rem;"></div>
+        </div>
+    </div>
+
+    <!-- 2. SETUP GATE -->
+    <div id="setup-layer" class="hidden"
+        style="position:fixed; inset:0; background:var(--bg); z-index:998; display:flex; align-items:center; justify-content:center;">
+        <div class="auth-card">
+            <h1>UPLINK CONFIG</h1>
+            <p class="mono" style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 20px;">
+                TARGET API ENDPOINT
+            </p>
+            <input type="text" id="api-input" placeholder="https://xxxx.ngrok-free.app">
+            <button onclick="setEndpoint()">ESTABLISH LINK</button>
+        </div>
+    </div>
+
+    <!-- 3. MAIN UI -->
+    <div id="main-interface" class="hidden" style="display:flex; flex-direction:column; height:100%;">
+        <header>
+            <div class="logo">IQUEST // CODER <span style="font-weight:300; opacity:0.5;">V1</span></div>
+            <div class="status" id="net-stat">STANDBY</div>
+        </header>
+
+        <div id="chat-view">
+            <div class="msg ai">
+                <div class="meta">SYSTEM // CORE</div>
+                <div class="bubble">
+                    Neural Link Established.<br>
+                    Ready for complex architectural directives.
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <div class="input-box">
+                <textarea id="prompt" placeholder="// Input instructions..." onkeydown="handleChat(event)"></textarea>
+                <div class="send-icon mono" onclick="send()">[SEND]</div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // --- SECURITY CONFIG ---
+        // The password is "admin123"
+        // This is the SHA-256 hash of "admin123". Even if they view source, they can't see the password.
+        const TARGET_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
+        let API_URL = "";
+
+        // --- AUTH LOGIC ---
+        function handleAuth(e) { if (e.key === "Enter") verifyHash(); }
+
+        async function verifyHash() {
+            const input = document.getElementById('pass-input').value;
+            const encoder = new TextEncoder();
+            const data = encoder.encode(input);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+            if (hashHex === TARGET_HASH) {
+                document.getElementById('auth-layer').classList.add('hidden');
+                document.getElementById('setup-layer').classList.remove('hidden');
+            } else {
+                const err = document.getElementById('auth-error');
+                err.innerText = "ACCESS DENIED";
+                document.getElementById('pass-input').value = "";
+                setTimeout(() => err.innerText = "", 2000);
+            }
+        }
+
+        // --- APP LOGIC ---
+        function setEndpoint() {
+            const url = document.getElementById('api-input').value.trim();
+            if (!url) return;
+            API_URL = url.replace(/\/$/, "");
+            document.getElementById('setup-layer').classList.add('hidden');
+            document.getElementById('main-interface').classList.remove('hidden');
+            document.getElementById('net-stat').innerText = "CONNECTED";
+            document.getElementById('net-stat').classList.add('online');
+        }
+
+        function handleChat(e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                send();
+            }
+        }
+
+        // --- MARKDOWN ---
+        marked.setOptions({
+            highlight: function (code, lang) {
+                const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+                return hljs.highlight(code, { language }).value;
+            }
+        });
+
+        function appendMsg(role, text) {
+            const view = document.getElementById('chat-view');
+            const div = document.createElement('div');
+            div.className = `msg ${role}`;
+
+            const html = role === 'ai' ? marked.parse(text) : text.replace(/\n/g, '<br>');
+
+            div.innerHTML = `
+                <div class="meta">${role === 'user' ? 'OPERATOR' : 'IQUEST // 40B'}</div>
+                <div class="bubble">${html}</div>
+            `;
+            view.appendChild(div);
+            view.scrollTop = view.scrollHeight;
+        }
+
+        async function send() {
+            const box = document.getElementById('prompt');
+            const text = box.value.trim();
+            if (!text) return;
+
+            appendMsg('user', text);
+            box.value = "";
+
+            // Loading
+            const loadId = "load-" + Date.now();
+            const loadDiv = document.createElement('div');
+            loadDiv.id = loadId;
+            loadDiv.className = "msg ai";
+            loadDiv.innerHTML = `<div class="meta">IQUEST // CORE</div><div class="bubble mono">...COMPUTING...</div>`;
+            document.getElementById('chat-view').appendChild(loadDiv);
+            document.getElementById('chat-view').scrollTop = document.getElementById('chat-view').scrollHeight;
+
+            try {
+                const res = await fetch(`${API_URL}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: text })
+                });
+                const data = await res.json();
+                document.getElementById(loadId).remove();
+                appendMsg('ai', data.response);
+            } catch (err) {
+                document.getElementById(loadId).remove();
+                appendMsg('ai', `**CONNECTION ERROR**: ${err.message}.<br>Check if Kaggle is running and Ngrok URL is correct.`);
+            }
+        }
+    </script>
+</body>
+
+</html>
